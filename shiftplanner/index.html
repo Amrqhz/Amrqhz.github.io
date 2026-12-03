@@ -146,14 +146,20 @@
           <!-- <button class="linebtn" id="exportJsonBtn" type="button">پشتیبان JSON</button> -->
         </div>
       </div>
-          <!-- Month picker -->
+      <!-- Month picker -->
       <div class="month-picker-row">
         <button class="month-nav-btn" id="summaryPrevMonth" type="button" aria-label="ماه قبل">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5l7 7-7 7"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M10 5l7 7-7 7" />
+          </svg>
         </button>
         <div class="month-picker-label" id="summaryMonthLabel">—</div>
         <button class="month-nav-btn" id="summaryNextMonth" type="button" aria-label="ماه بعد">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l-7 7 7 7"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M14 5l-7 7 7 7" />
+          </svg>
         </button>
         <button class="month-picker-today" id="summaryThisMonth" type="button">این ماه</button>
       </div>
@@ -236,12 +242,18 @@
       <!-- Month picker -->
       <div class="month-picker-row">
         <button class="month-nav-btn" id="financialPrevMonth" type="button" aria-label="ماه قبل">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5l7 7-7 7"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M10 5l7 7-7 7" />
+          </svg>
         </button>
         <div class="month-picker-label" id="financialMonthLabel">—</div>
         <button class="month-nav-btn" id="financialNextMonth" type="button" aria-label="ماه بعد">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l-7 7 7 7"/></svg>
-      
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M14 5l-7 7 7 7" />
+          </svg>
+
         </button>
         <button class="month-picker-today" id="financialThisMonth" type="button">این ماه</button>
       </div>
@@ -382,6 +394,7 @@
               <th>نرخ/ساعت</th>
               <th>درآمد</th>
               <th>قائم مقام</th>
+              <th>پرداخت</th>
               <th></th>
             </tr>
           </thead>
@@ -401,17 +414,16 @@
         <p class="rate-card__note">برای داروخانه‌هایی که نرخ اختصاصی ندارند استفاده می‌شود</p>
         <div class="rate-card__fields rate-card__fields--3">
           <div class="rate-field">
-            <label for="defRateDay">☀️ شیفت عادی</label>
+            <label for="defRateDay">شیفت عادی</label>
             <input type="text" id="defRateDay" inputmode="numeric">
             <span class="rate-field__unit">تومان</span>
           </div>
           <div class="rate-field">
-            <label for="defRateNight">🌙 شیفت شب</label>
+            <label for="defRateNight"> شیفت شب</label>
             <input type="text" id="defRateNight" inputmode="numeric">
             <span class="rate-field__unit">تومان</span>
           </div>
-          <div class="rate-field">
-            <label for="defRateHoliday">🗓️ شیفت تعطیل</label>
+          <div class="rate-field"> شیفت تعطیل</label>
             <input type="text" id="defRateHoliday" inputmode="numeric">
             <span class="rate-field__unit">تومان</span>
           </div>
@@ -427,9 +439,12 @@
         <input type="text" id="pharmacyNameInput" placeholder="نام داروخانه" required>
         <input type="text" id="pharmacyAddrInput" placeholder="آدرس (اختیاری)">
         <div class="rate-inputs-3">
-          <label class="rate-mini"><span>☀️ نرخ عادی</span><input type="text" id="newPharmRateDay" inputmode="numeric"></label>
-          <label class="rate-mini"><span>🌙 نرخ شب</span><input type="text" id="newPharmRateNight" inputmode="numeric"></label>
-          <label class="rate-mini"><span>🗓️ نرخ تعطیل</span><input type="text" id="newPharmRateHoliday" inputmode="numeric"></label>
+          <label class="rate-mini"><span> نرخ عادی</span><input type="text" id="newPharmRateDay"
+              inputmode="numeric"></label>
+          <label class="rate-mini"><span> نرخ شب</span><input type="text" id="newPharmRateNight"
+              inputmode="numeric"></label>
+          <label class="rate-mini"><span> نرخ تعطیل</span><input type="text" id="newPharmRateHoliday"
+              inputmode="numeric"></label>
         </div>
         <button type="submit" class="linebtn linebtn--solid">افزودن</button>
       </form>
@@ -449,9 +464,12 @@
           <input type="text" id="editPharmacyAddr" placeholder="آدرس">
         </div>
         <div class="rate-inputs-3" style="margin-bottom:14px">
-          <label class="rate-mini"><span>☀️ نرخ عادی</span><input type="text" id="editPharmRateDay" inputmode="numeric"></label>
-          <label class="rate-mini"><span>🌙 نرخ شب</span><input type="text" id="editPharmRateNight" inputmode="numeric"></label>
-          <label class="rate-mini"><span>🗓️ نرخ تعطیل</span><input type="text" id="editPharmRateHoliday" inputmode="numeric"></label>
+          <label class="rate-mini"><span> نرخ عادی</span><input type="text" id="editPharmRateDay"
+              inputmode="numeric"></label>
+          <label class="rate-mini"><span> نرخ شب</span><input type="text" id="editPharmRateNight"
+              inputmode="numeric"></label>
+          <label class="rate-mini"><span> نرخ تعطیل</span><input type="text" id="editPharmRateHoliday"
+              inputmode="numeric"></label>
         </div>
         <div class="field-row field-row--actions">
           <button class="linebtn linebtn--solid" id="savePharmacyEditBtn" type="button">ذخیره تغییرات</button>
@@ -693,7 +711,7 @@
         <h3 class="settings-section__title">درباره</h3>
         <div class="settings-about" style="align-items: center; justify-content: center; text-align: center;">
           <p class="settings-about__name">دفتر شیفت</p>
-          <p class="settings-about__dev">3.0.0 version</p>
+          <p class="settings-about__dev">3.1.1 version</p>
           <p class="settings-about__dev">طراحی و توسعه: امیرحسین قلی‌زاده</p>
           <p class="settings-about__social">سوشال مدیا: <span>@amrqhz</span></p>
           <p style="font-size: 13px;">این برنامه به صورت رایگان توسعه داده شده است.<br> برای اطلاع از اپدیت ها و سایر
@@ -748,9 +766,12 @@
           <input type="text" id="inlinePharmName" placeholder="نام داروخانه">
           <input type="text" id="inlinePharmAddr" placeholder="آدرس (اختیاری)">
           <div class="rate-inputs-3">
-            <label class="rate-mini"><span>☀️ عادی</span><input type="text" id="inlineRateDay" inputmode="numeric"></label>
-            <label class="rate-mini"><span>🌙 شب</span><input type="text" id="inlineRateNight" inputmode="numeric"></label>
-            <label class="rate-mini"><span>🗓️ تعطیل</span><input type="text" id="inlineRateHoliday" inputmode="numeric"></label>
+            <label class="rate-mini"><span>☀️ عادی</span><input type="text" id="inlineRateDay"
+                inputmode="numeric"></label>
+            <label class="rate-mini"><span>🌙 شب</span><input type="text" id="inlineRateNight"
+                inputmode="numeric"></label>
+            <label class="rate-mini"><span>🗓️ تعطیل</span><input type="text" id="inlineRateHoliday"
+                inputmode="numeric"></label>
           </div>
           <small class="inline-pharmacy__hint">نرخ‌ها اختیاری است؛ خالی = نرخ پیش‌فرض</small>
           <div class="field-row field-row--actions">

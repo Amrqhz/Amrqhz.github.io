@@ -11,6 +11,7 @@ let pharmacies = S.loadPharmacies();
 let shifts = S.loadShifts();
 let settings = S.loadSettings();
 let deputies = S.loadDeputies();
+migrateShiftPayments();
 const FALLBACK_RATES = { day: 540000, night: 610000, holiday: 610000 };
 
 function ensureDefaultRates() {
@@ -293,6 +294,11 @@ function renderExistingShiftsForDay() {
         ${special ? '<div class="existing-shift__badge">🌙 شب / تعطیل</div>' : ''}
         ${s.deputyId ? `<div class="existing-shift__note"> قائم مقام: ${escapeHtml(deputyName(s.deputyId))}</div>` : ''}
         ${s.note ? `<div class="existing-shift__note">${escapeHtml(s.note)}</div>` : ''}
+        <label class="payment-check shift-paid-inline">
+          <input type="checkbox" data-action="paid" data-id="${s.id}" ${s.paid ? 'checked' : ''}>
+          <span class="payment-check__box"></span>
+          <span class="payment-check__label">${s.paid ? 'پرداخت شده' : 'پرداخت نشده'}</span>
+        </label>
       </div>
       <div class="existing-shift__actions">
         <button class="minibtn" data-action="edit" data-id="${s.id}">ویرایش</button>
@@ -302,6 +308,11 @@ function renderExistingShiftsForDay() {
   });
   wrap.querySelectorAll('[data-action="edit"]').forEach((b) => b.addEventListener('click', () => loadShiftIntoForm(b.dataset.id)));
   wrap.querySelectorAll('[data-action="delete"]').forEach((b) => b.addEventListener('click', () => deleteShift(b.dataset.id)));
+  wrap.querySelectorAll('[data-action="paid"]').forEach((chk) => chk.addEventListener('change', () => {
+    setShiftPaid(chk.dataset.id, chk.checked);
+    renderExistingShiftsForDay();
+    refreshAfterPaymentChange();
+  }));
 }
 
 /* =================== SHIFT FORM =================== */
@@ -499,7 +510,7 @@ function saveShiftFromForm() {
 
       shifts.push({
         id: S.uid(), dateKey, pharmacyId, start, end, note, isNight,
-        isHoliday: holidayFor(day, isBase), customRate, deputyId,
+        isHoliday: holidayFor(day, isBase), customRate, deputyId,paid: false,
       });
       added++;
     });
@@ -1647,7 +1658,35 @@ function calcIncome(shift) {
   const p = incomeParts(shift);
   return p.normal + p.special;
 }
+function migrateShiftPayments() {
+  const pays = S.loadPayments();
+  let changed = false;
+  shifts.forEach((s) => {
+    if (typeof s.paid === 'boolean') return;
+    const { jy, jm } = J.parseJalaliKey(s.dateKey);
+    s.paid = !!pays[S.paymentKey(jy, jm, s.pharmacyId)];   // old month-level flag → per-shift flag
+    changed = true;
+  });
+  if (changed) S.saveShifts(shifts);
+  if (Object.keys(pays).length) S.savePayments({});          // old map is no longer used
+}
 
+function paymentState(list) {
+  const paidN = list.filter((s) => s.paid === true).length;
+  return { paidN, total: list.length, state: paidN === 0 ? 'none' : (paidN === list.length ? 'all' : 'partial') };
+}
+
+function setShiftPaid(id, paid) {
+  const s = shifts.find((x) => x.id === id);
+  if (!s) return;
+  s.paid = !!paid;
+  S.saveShifts(shifts);
+}
+
+function refreshAfterPaymentChange() {
+  const active = document.querySelector('.view[data-active="true"]');
+  if (active && active.id === 'view-financial') renderFinancial();
+}
 function rateSource(shift) {
   if (shift.customRate != null) return 'اختصاصی شیفت';
   const ph = pharmacies.find((p) => p.id === shift.pharmacyId);
@@ -1725,11 +1764,13 @@ function renderFinancial() {
   const totalIncome  = ms.reduce((s, x) => s + calcIncome(x), 0);
   const normalIncome = ms.reduce((s, x) => s + incomeParts(x).normal, 0);
   const specIncome   = ms.reduce((s, x) => s + incomeParts(x).special, 0);
+  const paidIncome   = ms.filter((s) => s.paid === true).reduce((sum, s) => sum + calcIncome(s), 0);
+  const unpaidIncome = totalIncome - paidIncome;
 
   // per-pharmacy totals
   const byPharmacy = {};
   ms.forEach((s) => {
-    const b = byPharmacy[s.pharmacyId] || (byPharmacy[s.pharmacyId] = { dayH: 0, nightH: 0, holidayH: 0, income: 0 });
+    const b = byPharmacy[s.pharmacyId] || (byPharmacy[s.pharmacyId] = { dayH: 0, nightH: 0, holidayH: 0, income: 0, list: [] });
     if (s.isHoliday) {
       b.holidayH += S.shiftDurationHours(s.start, s.end);
     } else {
@@ -1738,13 +1779,8 @@ function renderFinancial() {
       b.nightH += nightHours;
     }
     b.income += calcIncome(s);
+    b.list.push(s);
   });
-
-  // payments
-  const payments = S.loadPayments();
-  const isPaidFor = (pid) => !!payments[S.paymentKey(viewYear, viewMonth, pid)];
-  const paidIncome = Object.entries(byPharmacy).reduce((sum, [pid, b]) => sum + (isPaidFor(pid) ? b.income : 0), 0);
-  const unpaidIncome = totalIncome - paidIncome;
 
   document.getElementById('financialStatGrid').innerHTML = `
     <div class="statcard"><span class="statcard__value">${J.toPersianDigits(ms.length)}</span><span class="statcard__label">تعداد شیفت</span></div>
@@ -1754,35 +1790,40 @@ function renderFinancial() {
     <div class="statcard statcard--paid"><span class="statcard__value" style="font-size:15px">${formatToman(paidIncome)}</span><span class="statcard__label">دریافت شده</span></div>
     <div class="statcard statcard--unpaid"><span class="statcard__value" style="font-size:15px">${formatToman(unpaidIncome)}</span><span class="statcard__label">در انتظار دریافت</span></div>`;
 
-  // pharmacy breakdown table
+  // pharmacy breakdown (checkbox = mark ALL shifts of that pharmacy)
   const bEntries = Object.entries(byPharmacy).sort((a, b) => b[1].income - a[1].income);
   const breakdownTbody = document.querySelector('#financialBreakdownTable tbody');
   breakdownTbody.innerHTML = bEntries.length === 0
     ? '<tr class="empty-row"><td colspan="6">شیفتی ثبت نشده</td></tr>'
     : bEntries.map(([pid, d]) => {
-      const paid = isPaidFor(pid);
-      return `<tr class="${paid ? 'row--paid' : ''}">
+      const pay = paymentState(d.list);
+      const paidPart = d.list.filter((s) => s.paid === true).reduce((sum, s) => sum + calcIncome(s), 0);
+      const label = pay.state === 'all' ? 'پرداخت شده'
+        : pay.state === 'none' ? 'در انتظار'
+        : `${J.toPersianDigits(pay.paidN)} از ${J.toPersianDigits(pay.total)}`;
+      return `<tr class="${pay.state === 'all' ? 'row--paid' : ''}">
           <td>${escapeHtml(pharmacyName(pid))}</td>
           <td>${J.toPersianDigits(d.dayH.toFixed(1))}</td>
           <td class="cell--special">${J.toPersianDigits(d.nightH.toFixed(1))}</td>
           <td class="cell--holiday">${J.toPersianDigits(d.holidayH.toFixed(1))}</td>
-          <td class="num">${formatToman(d.income)}</td>
+          <td class="num">${formatToman(d.income)}${pay.state === 'partial' ? `<div class="pay-remain">مانده: ${formatToman(d.income - paidPart)}</div>` : ''}</td>
           <td class="payment-cell">
-            <label class="payment-check" title="${paid ? 'پرداخت شده' : 'در انتظار پرداخت'}">
-              <input type="checkbox" class="payment-checkbox" data-pid="${pid}" ${paid ? 'checked' : ''}>
+            <label class="payment-check" title="همه شیفت‌های این داروخانه">
+              <input type="checkbox" class="payment-checkbox" data-pid="${pid}" data-state="${pay.state}" ${pay.state === 'all' ? 'checked' : ''}>
               <span class="payment-check__box"></span>
-              <span class="payment-check__label">${paid ? 'پرداخت شده' : 'در انتظار'}</span>
+              <span class="payment-check__label">${label}</span>
             </label>
           </td>
         </tr>`;
     }).join('');
 
+  breakdownTbody.querySelectorAll('.payment-checkbox[data-state="partial"]').forEach((c) => { c.indeterminate = true; });
   breakdownTbody.querySelectorAll('.payment-checkbox').forEach((chk) => {
     chk.addEventListener('change', () => {
-      const pays = S.loadPayments();
-      pays[S.paymentKey(viewYear, viewMonth, chk.dataset.pid)] = chk.checked;
-      S.savePayments(pays);
-      showToast(chk.checked ? '✅ پرداخت ثبت شد' : 'پرداخت لغو شد');
+      const makePaid = chk.dataset.state !== 'all';        // none/partial → pay all, all → undo
+      ms.filter((s) => s.pharmacyId === chk.dataset.pid).forEach((s) => { s.paid = makePaid; });
+      S.saveShifts(shifts);
+      showToast(makePaid ? '✅ همه شیفت‌های این داروخانه پرداخت‌شده ثبت شد' : 'پرداخت‌ها لغو شد');
       renderFinancial();
     });
   });
@@ -1810,10 +1851,10 @@ function renderFinancial() {
       </tr>`).join('');
   }
 
-  // shift details
+  // shift details (one paid checkbox per shift)
   const tbody = document.querySelector('#financialShiftsTable tbody');
   tbody.innerHTML = ms.length === 0
-    ? '<tr class="empty-row"><td colspan="11">شیفتی ثبت نشده</td></tr>'
+    ? '<tr class="empty-row"><td colspan="12">شیفتی ثبت نشده</td></tr>'
     : ms.map((s) => {
       const { jy, jm, jd } = J.parseJalaliKey(s.dateKey);
       const wi = J.jalaliWeekday(jy, jm, jd);
@@ -1830,7 +1871,7 @@ function renderFinancial() {
         ? '<span class="custom-rate-active">اختصاصی</span>'
         : (src === 'نرخ داروخانه' ? '<span class="rate-src">داروخانه</span>' : '');
 
-      return `<tr class="${isSpecialShift(s) ? 'row--special' : ''}" data-shift-id="${s.id}">
+      return `<tr class="${isSpecialShift(s) ? 'row--special' : ''} ${s.paid ? 'row--paid' : ''}" data-shift-id="${s.id}">
         <td>${J.toPersianDigits(jd)} ${J.PERSIAN_MONTHS[jm - 1]}</td>
         <td>${J.PERSIAN_WEEKDAYS[wi]}</td>
         <td>${s.customRate != null ? '⭐' : typeIcon}</td>
@@ -1841,10 +1882,23 @@ function renderFinancial() {
         <td class="num rate-cell breakdown-cell">${incomeBreakdown(s)} ${srcTag}</td>
         <td class="num">${formatToman(calcIncome(s))}</td>
         <td class="deputy-cell">${s.deputyId ? `<span class="deputy-badge">${escapeHtml(deputyName(s.deputyId))}</span>` : ''}</td>
+        <td class="payment-cell">
+          <label class="payment-check">
+            <input type="checkbox" class="shift-paid-checkbox" data-id="${s.id}" ${s.paid ? 'checked' : ''}>
+            <span class="payment-check__box"></span>
+            <span class="payment-check__label">${s.paid ? 'پرداخت شد' : 'نشده'}</span>
+          </label>
+        </td>
         <td><button class="rowedit" data-id="${s.id}" data-datekey="${s.dateKey}" type="button">ویرایش</button></td>
       </tr>`;
     }).join('');
 
+  tbody.querySelectorAll('.shift-paid-checkbox').forEach((chk) => {
+    chk.addEventListener('change', () => {
+      setShiftPaid(chk.dataset.id, chk.checked);
+      renderFinancial();
+    });
+  });
   tbody.querySelectorAll('.rowedit').forEach((btn) => {
     btn.addEventListener('click', () => {
       const { jy, jm, jd } = J.parseJalaliKey(btn.dataset.datekey);
@@ -2247,6 +2301,7 @@ function importJsonBackup(jsonText) {
     renderBankAccountsList();
     renderProfileHeader();
   }
+  migrateShiftPayments();
   // Refresh all views
   renderCalendar();
   renderPharmacyList();

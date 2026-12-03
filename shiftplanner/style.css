@@ -3593,3 +3593,33 @@ label.linebtn {
   opacity: .8;
   line-height: 1.5;
 }
+
+
+/* partial payment state (some shifts paid) */
+.payment-check input:indeterminate+.payment-check__box {
+  background: #f59e0b;
+  border-color: #f59e0b;
+}
+
+.payment-check input:indeterminate+.payment-check__box::after {
+  width: 9px;
+  height: 0;
+  border: none;
+  border-top: 2px solid #fff;
+  transform: none;
+}
+
+.payment-check input:indeterminate~.payment-check__label {
+  color: #b45309;
+}
+
+.pay-remain {
+  font-size: 10px;
+  font-weight: 600;
+  color: #b45309;
+  margin-top: 2px;
+}
+
+.shift-paid-inline {
+  margin-top: 8px;
+}
